@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Feliz Cumpleaños 💖</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #4a0010 0%, #1a0005 100%);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 1.2s ease;
+    }
+
+    #canvas-container.visible {
+      opacity: 1;
+    }
+
+    /* Pantalla de inicio */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #6b0018 0%, #240008 65%, #120003 100%);
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+      padding: 20px;
+      text-align: center;
+    }
+
+    #start-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .start-title {
+      color: #ffccd5;
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+      margin-bottom: 28px;
+      text-shadow: 0 0 15px rgba(255, 50, 90, 0.8);
+      font-weight: 300;
+    }
+
+    #start-btn {
+      position: relative;
+      padding: 16px 38px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(135deg, #ff1744, #d50032);
+      border: 2px solid rgba(255, 190, 205, 0.7);
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(255, 23, 68, 0.75), inset 0 0 12px rgba(255, 255, 255, 0.25);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      animation: pulse 2s infinite;
+    }
+
+    #start-btn:active {
+      transform: scale(0.95);
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        box-shadow: 0 0 20px rgba(255, 23, 68, 0.6), 0 0 45px rgba(255, 23, 68, 0.3);
+      }
+      50% {
+        box-shadow: 0 0 35px rgba(255, 60, 100, 0.95), 0 0 70px rgba(255, 23, 68, 0.5);
+      }
+    }
+
+    /* Progreso: 3 corazoncitos dorados */
+    #progress-hearts {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      padding: 8px 18px;
+      border-radius: 40px;
+      background: rgba(30, 0, 8, 0.45);
+      border: 1px solid rgba(255, 209, 102, 0.25);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.8s ease, visibility 0.8s ease;
+      pointer-events: none;
+    }
+
+    #progress-hearts.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .heart-slot {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .heart-slot svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .heart-slot .heart-shape {
+      fill: rgba(255, 209, 102, 0.08);
+      stroke: rgba(255, 209, 102, 0.45);
+      stroke-width: 2.2;
+      transition: fill 0.4s ease, stroke 0.4s ease, filter 0.4s ease;
+    }
+
+    .heart-slot.filled {
+      transform: scale(1.22);
+      animation: heartPop 0.5s ease;
+    }
+
+    .heart-slot.filled .heart-shape {
+      fill: #ffd166;
+      stroke: #fff3c4;
+      filter: drop-shadow(0 0 8px rgba(255, 209, 102, 0.95));
+    }
+
+    @keyframes heartPop {
+      0% { transform: scale(0.9); }
+      50% { transform: scale(1.45); }
+      100% { transform: scale(1.22); }
+    }
+
+    /* Mensaje inferior */
+    #hint {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255, 220, 228, 0.88);
+      font-size: 0.88rem;
+      letter-spacing: 0.8px;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      text-shadow: 0 0 10px rgba(0,0,0,0.9);
+      white-space: nowrap;
+      background: rgba(35, 0, 8, 0.5);
+      padding: 8px 18px;
+      border-radius: 30px;
+      border: 1px solid rgba(255, 120, 150, 0.25);
+      backdrop-filter: blur(4px);
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    #hint.visible {
+      opacity: 1;
+    }
+
+    /* Pantalla de premio */
+    #win-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at center, rgba(90, 0, 22, 0.55) 0%, rgba(20, 0, 5, 0.88) 100%);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 1s ease, visibility 1s ease;
+      backdrop-filter: blur(5px);
+    }
+
+    #win-screen.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .voucher-card {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      padding: 36px 26px;
+      text-align: center;
+      border-radius: 24px;
+      background: linear-gradient(160deg, rgba(120, 5, 28, 0.92), rgba(45, 0, 12, 0.96));
+      border: 2px solid rgba(255, 209, 102, 0.75);
+      box-shadow: 0 0 45px rgba(255, 23, 68, 0.65), 0 0 90px rgba(255, 209, 102, 0.25), inset 0 0 25px rgba(255, 120, 150, 0.2);
+      transform: scale(0.82) translateY(20px);
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #win-screen.visible .voucher-card {
+      transform: scale(1) translateY(0);
+    }
+
+    .voucher-icon {
+      font-size: 2.7rem;
+      margin-bottom: 10px;
+      display: block;
+      filter: drop-shadow(0 0 12px rgba(255, 215, 100, 0.8));
+    }
+
+    .voucher-title {
+      color: #ffe08a;
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+      text-shadow: 0 0 16px rgba(255, 200, 80, 0.65);
+    }
+
+    .voucher-divider {
+      height: 1px;
+      width: 75%;
+      margin: 0 auto 18px;
+      background: linear-gradient(90deg, transparent, rgba(255, 209, 102, 0.8), transparent);
+    }
+
+    .voucher-text {
+      color: #fff0f3;
+      font-size: 1.12rem;
+      line-height: 1.55;
+      font-weight: 500;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+    }
+
+    .voucher-text strong {
+      color: #ffd166;
+      font-weight: 700;
+    }
+
+    .voucher-hearts {
+      margin-top: 18px;
+      font-size: 1.1rem;
+      letter-spacing: 6px;
+      color: #ff6b8b;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div id="start-screen">
+    <div class="start-title">✨ Un pequeño detalle para ti ✨</div>
+    <button id="start-btn">Toca para empezar 💌</button>
+  </div>
+
+  <!-- Corazoncitos dorados de progreso -->
+  <div id="progress-hearts" aria-label="Progreso de búsqueda">
+    <div class="heart-slot">
+      <svg viewBox="0 0 32 32">
+        <path class="heart-shape" d="M16 28.5 C16 28.5 3.5 20.2 3.5 11.6 C3.5 6.9 7.2 3.5 11.5 3.5 C13.8 3.5 15.3 4.6 16 6.1 C16.7 4.6 18.2 3.5 20.5 3.5 C24.8 3.5 28.5 6.9 28.5 11.6 C28.5 20.2 16 28.5 16 28.5 Z"/>
+      </svg>
+    </div>
+    <div class="heart-slot">
+      <svg viewBox="0 0 32 32">
+        <path class="heart-shape" d="M16 28.5 C16 28.5 3.5 20.2 3.5 11.6 C3.5 6.9 7.2 3.5 11.5 3.5 C13.8 3.5 15.3 4.6 16 6.1 C16.7 4.6 18.2 3.5 20.5 3.5 C24.8 3.5 28.5 6.9 28.5 11.6 C28.5 20.2 16 28.5 16 28.5 Z"/>
+      </svg>
+    </div>
+    <div class="heart-slot">
+      <svg viewBox="0 0 32 32">
+        <path class="heart-shape" d="M16 28.5 C16 28.5 3.5 20.2 3.5 11.6 C3.5 6.9 7.2 3.5 11.5 3.5 C13.8 3.5 15.3 4.6 16 6.1 C16.7 4.6 18.2 3.5 20.5 3.5 C24.8 3.5 28.5 6.9 28.5 11.6 C28.5 20.2 16 28.5 16 28.5 Z"/>
+      </svg>
+    </div>
+  </div>
+
+  <div id="canvas-container"></div>
+  <div id="hint">Gira a tu alrededor y atrapa la llave dorada 3 veces 🔑</div>
+
+  <!-- Pantalla de premio -->
+  <div id="win-screen">
+    <div class="voucher-card">
+      <span class="voucher-icon">🎉🎁🍷</span>
+      <div class="voucher-title">¡Ganaste!</div>
+      <div class="voucher-divider"></div>
+      <div class="voucher-text">
+        Vale por una <strong>cena en el lugar que tú quieras</strong> 💖
+      </div>
+      <div class="voucher-hearts">♥ ♥ ♥</div>
+    </div>
+  </div>
+
+  <!-- Música opcional: sube tu archivo en audio/musica.mp3 -->
+  <audio id="bg-music" loop preload="auto">
+    <source src="audio/musica.mp3" type="audio/mpeg" />
+  </audio>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const startScreen = document.getElementById('start-screen');
+    const startBtn = document.getElementById('start-btn');
+    const canvasContainer = document.getElementById('canvas-container');
+    const hint = document.getElementById('hint');
+    const winScreen = document.getElementById('win-screen');
+    const bgMusic = document.getElementById('bg-music');
+    const progressHearts = document.getElementById('progress-hearts');
+    const heartSlots = document.querySelectorAll('.heart-slot');
+
+    let scene, camera, renderer, controls;
+    let giftGroup, giftBase, lidGroup;
+    let keyGroup, keyHitMesh, keyGlowSprite;
+    let boxInnerLight, boxBurstHalo;
+
+    const hearts3D = [];
+    const bgSprites = [];
+    const burstHearts = [];
+    const sparkles = [];
+
+    let clock = new THREE.Clock();
+    let isStarted = false;
+    let isOpening = false;
+    let openingTimer = 0;
+    let winShown = false;
+
+    // Progreso de captura de la llave
+    const TAPS_NEEDED = 3;
+    let keyTaps = 0;
+    let keyCaptured = false;
+
+    // Escondites posibles de la llave alrededor de la escena
+    const KEY_SPOTS = [
+      new THREE.Vector3(7.2, -1.6, -5.8),
+      new THREE.Vector3(-7.4, 2.2, -5.2),
+      new THREE.Vector3(6.6, 3.6, 3.4),
+      new THREE.Vector3(-6.8, -2.8, 4.2),
+      new THREE.Vector3(0.8, 5.0, -6.8),
+      new THREE.Vector3(-5.6, 0.8, 6.2),
+      new THREE.Vector3(5.8, -3.4, 4.8)
+    ];
+    let currentSpotIndex = 0;
+    const keyBasePos = new THREE.Vector3();
+
+    const NEAR_MESSAGES = [
+      "¡Casi! Estuviste cerca 💫",
+      "Uy, se escondió de nuevo 🔍",
+      "Te falta poquito… sigue buscando 💛"
+    ];
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downX = 0, downY = 0, downTime = 0;
+
+    const AREA_RADIUS = 8.2;
+    const MIN_Y = -8.5;
+    const MAX_Y = 10.5;
+
+    function init() {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x1c0005);
+      scene.fog = new THREE.FogExp2(0x1c0005, 0.032);
+
+      camera = new THREE.PerspectiveCamera(
+        52,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        120
+      );
+      camera.position.set(0, 1.5, 9.2);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      canvasContainer.appendChild(renderer.domElement);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.enablePan = false;
+      controls.enableZoom = true;
+      controls.minDistance = 5.2;
+      controls.maxDistance = 13;
+      controls.minPolarAngle = Math.PI * 0.22;
+      controls.maxPolarAngle = Math.PI * 0.78;
+      controls.target.set(0, 0.5, 0);
+      controls.rotateSpeed = 0.75;
+
+      // Luces
+      scene.add(new THREE.AmbientLight(0xff4d6d, 1.3));
+
+      const mainLight = new THREE.DirectionalLight(0xffe6ec, 2.2);
+      mainLight.position.set(4, 8, 6);
+      scene.add(mainLight);
+
+      const rimLight = new THREE.PointLight(0xff1744, 40, 22);
+      rimLight.position.set(-4, 2, -4);
+      scene.add(rimLight);
+
+      const centerGlow = new THREE.PointLight(0xff80ab, 20, 14);
+      centerGlow.position.set(0, 2.5, 2);
+      scene.add(centerGlow);
+
+      createGiftBox();
+      createHiddenKey();
+      createBackgroundHeartField();
+      createFloatingHearts3D();
+
+      renderer.domElement.addEventListener('pointerdown', onPointerDown);
+      renderer.domElement.addEventListener('pointerup', onPointerUp);
+
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    // ==========================================
+    // SONIDOS SENCILLOS SIN ARCHIVOS
+    // ==========================================
+    function playToneSequence(notes, volume = 0.14) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          const start = ctx.currentTime + idx * 0.09;
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(volume, start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.65);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.7);
+        });
+      } catch (e) {}
+    }
+
+    function playNearChime() {
+      playToneSequence([440, 587.33], 0.11);
+    }
+
+    function playMagicChime() {
+      playToneSequence([523.25, 659.25, 783.99, 1046.5], 0.14);
+    }
+
+    // ==========================================
+    // TEXTURAS DE CORAZONES
+    // ==========================================
+    function drawHeartPath(ctx, cx, cy, size) {
+      const s = size;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + s * 0.32);
+      ctx.bezierCurveTo(cx, cy + s * 0.1, cx - s * 0.55, cy - s * 0.1, cx - s * 0.55, cy - s * 0.38);
+      ctx.bezierCurveTo(cx - s * 0.55, cy - s * 0.65, cx - s * 0.22, cy - s * 0.72, cx, cy - s * 0.42);
+      ctx.bezierCurveTo(cx + s * 0.22, cy - s * 0.72, cx + s * 0.55, cy - s * 0.65, cx + s * 0.55, cy - s * 0.38);
+      ctx.bezierCurveTo(cx + s * 0.55, cy - s * 0.1, cx, cy + s * 0.1, cx, cy + s * 0.32);
+      ctx.closePath();
+    }
+
+    function createGlowingOutlineHeartTexture() {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const cx = size / 2;
+      const cy = size / 2;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(255, 25, 65, 0.95)';
+      ctx.shadowBlur = 34;
+      drawHeartPath(ctx, cx, cy, size * 0.62);
+      ctx.fillStyle = 'rgba(255, 20, 60, 0.45)';
+      ctx.fill();
+      ctx.restore();
+
+      const grad = ctx.createRadialGradient(cx, cy - 8, 6, cx, cy, size * 0.42);
+      grad.addColorStop(0, 'rgba(255, 55, 90, 0.75)');
+      grad.addColorStop(0.65, 'rgba(200, 0, 40, 0.55)');
+      grad.addColorStop(1, 'rgba(120, 0, 20, 0.15)');
+      drawHeartPath(ctx, cx, cy, size * 0.6);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(255, 190, 205, 1)';
+      ctx.shadowBlur = 18;
+      drawHeartPath(ctx, cx, cy, size * 0.6);
+      ctx.lineWidth = 9;
+      ctx.strokeStyle = 'rgba(255, 228, 235, 0.95)';
+      ctx.stroke();
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSoftBokehHeartTexture() {
+      const size = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const cx = size / 2;
+      const cy = size / 2;
+
+      if ('filter' in ctx) ctx.filter = 'blur(4px)';
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(255, 15, 50, 0.9)';
+      ctx.shadowBlur = 20;
+      drawHeartPath(ctx, cx, cy, size * 0.62);
+      ctx.fillStyle = 'rgba(255, 25, 60, 0.85)';
+      ctx.fill();
+      ctx.restore();
+
+      drawHeartPath(ctx, cx, cy, size * 0.52);
+      ctx.fillStyle = 'rgba(255, 90, 120, 0.75)';
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createGoldenGlowTexture() {
+      const size = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
+      grad.addColorStop(0, 'rgba(255, 245, 190, 1)');
+      grad.addColorStop(0.3, 'rgba(255, 209, 102, 0.75)');
+      grad.addColorStop(0.7, 'rgba(255, 160, 40, 0.2)');
+      grad.addColorStop(1, 'rgba(255, 160, 40, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // ==========================================
+    // FONDO DENSO DE CORAZONES
+    // ==========================================
+    function createBackgroundHeartField() {
+      const outlineTex = createGlowingOutlineHeartTexture();
+      const bokehTex = createSoftBokehHeartTexture();
+
+      const bokehCount = 240;
+      for (let i = 0; i < bokehCount; i++) {
+        const mat = new THREE.SpriteMaterial({
+          map: bokehTex,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+
+        const sprite = new THREE.Sprite(mat);
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 1.5 + Math.random() * 16;
+        const y = (Math.random() - 0.5) * 24;
+        const z = -Math.random() * 22 + Math.sin(angle) * radius;
+
+        sprite.position.set(Math.cos(angle) * radius, y, z);
+
+        const scale = 0.22 + Math.random() * 0.75;
+        sprite.scale.set(scale, scale, 1);
+        scene.add(sprite);
+
+        bgSprites.push({
+          sprite,
+          baseOpacity: 0.25 + Math.random() * 0.55,
+          speedY: 0.25 + Math.random() * 0.55,
+          twinkleSpeed: 0.8 + Math.random() * 1.8,
+          phase: Math.random() * Math.PI * 2,
+          minY: -12,
+          maxY: 12
+        });
+      }
+
+      const outlineCount = 65;
+      for (let i = 0; i < outlineCount; i++) {
+        const mat = new THREE.SpriteMaterial({
+          map: outlineTex,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+
+        const sprite = new THREE.Sprite(mat);
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 2.2 + Math.random() * 14;
+        const y = -11 + Math.random() * 22;
+        const z = -Math.random() * 16 + Math.sin(angle) * radius * 0.6;
+
+        sprite.position.set(Math.cos(angle) * radius, y, z);
+
+        const scale = 0.35 + Math.random() * 0.85;
+        sprite.scale.set(scale, scale, 1);
+        scene.add(sprite);
+
+        bgSprites.push({
+          sprite,
+          baseOpacity: 0.45 + Math.random() * 0.5,
+          speedY: 0.35 + Math.random() * 0.5,
+          twinkleSpeed: 0.6 + Math.random() * 1.2,
+          phase: Math.random() * Math.PI * 2,
+          minY: -12,
+          maxY: 12
+        });
+      }
+    }
+
+    // ==========================================
+    // CAJA DE REGALO 3D
+    // ==========================================
+    function createGiftBox() {
+      giftGroup = new THREE.Group();
+
+      const boxMat = new THREE.MeshStandardMaterial({
+        color: 0xd90429,
+        roughness: 0.35,
+        metalness: 0.25
+      });
+
+      const lidMat = new THREE.MeshStandardMaterial({
+        color: 0xff2a50,
+        roughness: 0.3,
+        metalness: 0.3
+      });
+
+      const ribbonMat = new THREE.MeshStandardMaterial({
+        color: 0xffd166,
+        roughness: 0.2,
+        metalness: 0.75,
+        emissive: 0x4a3000,
+        emissiveIntensity: 0.3
+      });
+
+      giftBase = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.8, 2.3), boxMat);
+      giftBase.add(base);
+
+      const ribbonV1 = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.83, 2.36), ribbonMat);
+      giftBase.add(ribbonV1);
+
+      const ribbonV2 = new THREE.Mesh(new THREE.BoxGeometry(2.36, 1.83, 0.34), ribbonMat);
+      giftBase.add(ribbonV2);
+
+      const innerGlowMat = new THREE.MeshBasicMaterial({
+        color: 0xfff3b0,
+        transparent: true,
+        opacity: 0.0
+      });
+      boxInnerLight = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), innerGlowMat);
+      boxInnerLight.rotation.x = -Math.PI / 2;
+      boxInnerLight.position.y = 0.93;
+      giftBase.add(boxInnerLight);
+
+      giftGroup.add(giftBase);
+
+      lidGroup = new THREE.Group();
+      lidGroup.position.y = 1.11;
+
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.42, 2.48), lidMat);
+      lidGroup.add(lid);
+
+      const ribbonLid1 = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.45, 2.53), ribbonMat);
+      lidGroup.add(ribbonLid1);
+
+      const ribbonLid2 = new THREE.Mesh(new THREE.BoxGeometry(2.53, 0.45, 0.34), ribbonMat);
+      lidGroup.add(ribbonLid2);
+
+      const loopGeo = new THREE.TorusGeometry(0.42, 0.11, 16, 32);
+
+      const bowLeft = new THREE.Mesh(loopGeo, ribbonMat);
+      bowLeft.position.set(-0.38, 0.61, 0);
+      bowLeft.rotation.set(Math.PI / 2.2, 0.35, 0.45);
+      bowLeft.scale.set(1.15, 0.75, 1);
+      lidGroup.add(bowLeft);
+
+      const bowRight = new THREE.Mesh(loopGeo, ribbonMat);
+      bowRight.position.set(0.38, 0.61, 0);
+      bowRight.rotation.set(Math.PI / 2.2, -0.35, -0.45);
+      bowRight.scale.set(1.15, 0.75, 1);
+      lidGroup.add(bowRight);
+
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 16), ribbonMat);
+      knot.position.set(0, 0.54, 0);
+      lidGroup.add(knot);
+
+      const halo = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfff0b3 })
+      );
+      halo.position.set(0, 1.04, 0);
+      lidGroup.add(halo);
+
+      giftGroup.add(lidGroup);
+
+      boxInnerLight.material.opacity = 0;
+      const burstLight = new THREE.PointLight(0xffe08a, 0, 18);
+      burstLight.position.set(0, 1.2, 0);
+      giftGroup.add(burstLight);
+      boxBurstHalo = burstLight;
+
+      giftGroup.position.y = 0.2;
+      scene.add(giftGroup);
+    }
+
+    // ==========================================
+    // LLAVE DORADA 3D ESCONDIDA
+    // ==========================================
+    function createHiddenKey() {
+      keyGroup = new THREE.Group();
+
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xffd166,
+        emissive: 0x7a5200,
+        emissiveIntensity: 0.7,
+        metalness: 0.92,
+        roughness: 0.18
+      });
+
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.085, 16, 32), goldMat);
+      ring.position.y = 0.52;
+      keyGroup.add(ring);
+
+      const innerDot = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), goldMat);
+      innerDot.position.y = 0.52;
+      keyGroup.add(innerDot);
+
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.25, 16), goldMat);
+      shaft.position.y = -0.34;
+      keyGroup.add(shaft);
+
+      const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.1), goldMat);
+      tooth1.position.set(0.17, -0.72, 0);
+      keyGroup.add(tooth1);
+
+      const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.1), goldMat);
+      tooth2.position.set(0.12, -0.52, 0);
+      keyGroup.add(tooth2);
+
+      const glowTex = createGoldenGlowTexture();
+      const glowMat = new THREE.SpriteMaterial({
+        map: glowTex,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      keyGlowSprite = new THREE.Sprite(glowMat);
+      keyGlowSprite.scale.set(2.8, 2.8, 1);
+      keyGroup.add(keyGlowSprite);
+
+      const keyLight = new THREE.PointLight(0xffd166, 6, 6);
+      keyGroup.add(keyLight);
+
+      // Hitbox pensada para poder tocarla con el dedo sin que sea imposible
+      keyHitMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 12, 12),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      keyHitMesh.position.y = 0.1;
+      keyGroup.add(keyHitMesh);
+
+      // Colocar en el primer escondite
+      currentSpotIndex = 0;
+      keyBasePos.copy(KEY_SPOTS[currentSpotIndex]);
+      keyGroup.position.copy(keyBasePos);
+      keyGroup.scale.setScalar(1.25);
+
+      scene.add(keyGroup);
+    }
+
+    // ==========================================
+    // CORAZONES 3D TIPO GLOBO
+    // ==========================================
+    function createHeartGeometry() {
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0.35);
+      shape.bezierCurveTo(0.15, 1.15, 1.15, 1.15, 1.0, 0.25);
+      shape.bezierCurveTo(0.88, -0.55, 0.35, -1.0, 0, -1.55);
+      shape.bezierCurveTo(-0.35, -1.0, -0.88, -0.55, -1.0, 0.25);
+      shape.bezierCurveTo(-1.15, 1.15, -0.15, 1.15, 0, 0.35);
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.3,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        steps: 1,
+        bevelSize: 0.11,
+        bevelThickness: 0.11
+      });
+      geo.center();
+      return geo;
+    }
+
+    function createFloatingHearts3D() {
+      const heartGeo = createHeartGeometry();
+      const colors = [0xff1744, 0xff4d6d, 0xff758f, 0xd50032, 0xff8fa3, 0xe63946];
+      const count = 85;
+
+      for (let i = 0; i < count; i++) {
+        const color = colors[i % colors.length];
+        const mat = new THREE.MeshStandardMaterial({
+          color: color,
+          emissive: color,
+          emissiveIntensity: 0.45,
+          roughness: 0.3,
+          metalness: 0.15,
+          transparent: true,
+          opacity: 0
+        });
+
+        const heart = new THREE.Mesh(heartGeo, mat);
+
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 2.1 + Math.random() * (AREA_RADIUS - 2.1);
+        const scale = 0.2 + Math.random() * 0.38;
+        heart.scale.setScalar(scale);
+
+        heart.position.set(
+          Math.cos(angle) * radius,
+          MIN_Y + Math.random() * (MAX_Y - MIN_Y),
+          Math.sin(angle) * radius
+        );
+
+        heart.rotation.set(
+          (Math.random() - 0.5) * 0.5,
+          Math.random() * Math.PI * 2,
+          (Math.random() - 0.5) * 0.4
+        );
+
+        scene.add(heart);
+
+        hearts3D.push({
+          mesh: heart,
+          material: mat,
+          speed: 0.55 + Math.random() * 0.85,
+          swayAmp: 0.14 + Math.random() * 0.28,
+          swayFreq: 0.6 + Math.random() * 1.1,
+          phase: Math.random() * Math.PI * 2,
+          baseX: heart.position.x,
+          rotSpeedY: (Math.random() - 0.5) * 0.65,
+          rotSpeedZ: (Math.random() - 0.5) * 0.32
+        });
+      }
+    }
+
+    // ==========================================
+    // DESTELLOS DORADOS AL TOCAR LA LLAVE
+    // ==========================================
+    function spawnGoldenSparkles(position) {
+      const geo = new THREE.SphereGeometry(0.06, 8, 8);
+      for (let i = 0; i < 18; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: i % 2 === 0 ? 0xffd166 : 0xfff3b0,
+          transparent: true,
+          opacity: 1
+        });
+        const m = new THREE.Mesh(geo, mat);
+        m.position.copy(position);
+        m.position.x += (Math.random() - 0.5) * 0.3;
+        m.position.y += (Math.random() - 0.5) * 0.3;
+        m.position.z += (Math.random() - 0.5) * 0.3;
+
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.8 + Math.random() * 1.8;
+
+        scene.add(m);
+        sparkles.push({
+          mesh: m,
+          material: mat,
+          vx: Math.cos(angle) * speed,
+          vy: 0.6 + Math.random() * 1.6,
+          vz: Math.sin(angle) * speed
+        });
+      }
+    }
+
+    function spawnBurstHearts() {
+      const heartGeo = createHeartGeometry();
+      const colors = [0xffd166, 0xff4d6d, 0xff1744, 0xffe08a, 0xff758f];
+
+      for (let i = 0; i < 55; i++) {
+        const color = colors[i % colors.length];
+        const mat = new THREE.MeshStandardMaterial({
+          color,
+          emissive: color,
+          emissiveIntensity: 0.8,
+          roughness: 0.25,
+          metalness: 0.2,
+          transparent: true,
+          opacity: 1
+        });
+
+        const m = new THREE.Mesh(heartGeo, mat);
+        const scale = 0.14 + Math.random() * 0.22;
+        m.scale.setScalar(scale);
+        m.position.set(
+          (Math.random() - 0.5) * 1.2,
+          0.8,
+          (Math.random() - 0.5) * 1.2
+        );
+
+        const angle = Math.random() * Math.PI * 2;
+        const horizontalSpeed = 1.2 + Math.random() * 2.6;
+
+        scene.add(m);
+        burstHearts.push({
+          mesh: m,
+          material: mat,
+          vx: Math.cos(angle) * horizontalSpeed,
+          vy: 2.6 + Math.random() * 3.4,
+          vz: Math.sin(angle) * horizontalSpeed,
+          rotX: (Math.random() - 0.5) * 4,
+          rotY: (Math.random() - 0.5) * 4
+        });
+      }
+    }
+
+    // ==========================================
+    // PROGRESO: CORAZONCITOS DORADOS
+    // ==========================================
+    function updateProgressHearts() {
+      heartSlots.forEach((slot, index) => {
+        if (index < keyTaps) {
+          slot.classList.add('filled');
+        } else {
+          slot.classList.remove('filled');
+        }
+      });
+    }
+
+    // ==========================================
+    // LÓGICA DE CAPTURA Y REUBICACIÓN DE LA LLAVE
+    // ==========================================
+    function teleportKey() {
+      let nextIndex = currentSpotIndex;
+      // Elegir un escondite distinto al actual
+      while (nextIndex === currentSpotIndex) {
+        nextIndex = Math.floor(Math.random() * KEY_SPOTS.length);
+      }
+
+      // Pequeño destello en la posición actual antes de irse
+      spawnGoldenSparkles(keyGroup.position.clone());
+
+      currentSpotIndex = nextIndex;
+      keyBasePos.copy(KEY_SPOTS[currentSpotIndex]);
+      keyGroup.position.copy(keyBasePos);
+      keyGroup.visible = true;
+      keyGroup.scale.setScalar(1.25);
+
+      // Destello al reaparecer
+      spawnGoldenSparkles(keyBasePos.clone());
+    }
+
+    function handleKeyTap() {
+      if (keyCaptured || isOpening) return;
+
+      keyTaps = Math.min(keyTaps + 1, TAPS_NEEDED);
+      updateProgressHearts();
+      spawnGoldenSparkles(keyGroup.position.clone());
+
+      if (keyTaps < TAPS_NEEDED) {
+        // Aún no se abre la caja: mensaje + se esconde en otro lugar
+        playNearChime();
+        hint.textContent = `${NEAR_MESSAGES[keyTaps - 1]} (${keyTaps}/${TAPS_NEEDED})`;
+        hint.classList.add('visible');
+        teleportKey();
+      } else {
+        // 3er toque: se captura de verdad y se abre la caja
+        keyCaptured = true;
+        triggerKeyFound();
+      }
+    }
+
+    // ==========================================
+    // INTERACCIÓN TÁCTIL / CLIC
+    // ==========================================
+    function onPointerDown(e) {
+      downX = e.clientX;
+      downY = e.clientY;
+      downTime = performance.now();
+    }
+
+    function onPointerUp(e) {
+      if (!isStarted || keyCaptured || isOpening) return;
+
+      const dx = e.clientX - downX;
+      const dy = e.clientY - downY;
+      const dist = Math.hypot(dx, dy);
+      const elapsed = performance.now() - downTime;
+
+      // Si fue arrastre para girar cámara, no contar como toque
+      if (dist > 14 || elapsed > 550) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(keyHitMesh, true);
+
+      if (hits.length > 0) {
+        handleKeyTap();
+      }
+    }
+
+    function triggerKeyFound() {
+      isOpening = true;
+      openingTimer = 0;
+
+      hint.textContent = "¡La atrapaste! Abriendo el regalo... 🎁";
+      hint.classList.add('visible');
+
+      keyGroup.userData.flyOut = true;
+      playMagicChime();
+    }
+
+    function openGiftBox(delta) {
+      openingTimer += delta;
+
+      if (lidGroup) {
+        lidGroup.position.y += 3.6 * delta;
+        lidGroup.position.x += Math.sin(openingTimer * 4) * 0.8 * delta;
+        lidGroup.rotation.z += 2.2 * delta;
+        lidGroup.rotation.x += 1.4 * delta;
+        lidGroup.rotation.y += 1.8 * delta;
+      }
+
+      if (boxInnerLight) {
+        boxInnerLight.material.opacity = Math.min(1, openingTimer * 1.8);
+      }
+
+      if (boxBurstHalo) {
+        boxBurstHalo.intensity = Math.min(45, openingTimer * 60);
+      }
+
+      if (!giftGroup.userData.burstDone && openingTimer > 0.12) {
+        giftGroup.userData.burstDone = true;
+        spawnBurstHearts();
+        controls.enabled = false;
+      }
+
+      if (lidGroup && openingTimer > 1.1) {
+        const fade = THREE.MathUtils.clamp(1 - (openingTimer - 1.1) / 0.8, 0, 1);
+        lidGroup.scale.setScalar(fade);
+      }
+
+      if (!winShown && openingTimer > 1.55) {
+        winShown = true;
+        winScreen.classList.add('visible');
+        hint.classList.remove('visible');
+        progressHearts.classList.remove('visible');
+      }
+    }
+
+    // ==========================================
+    // BUCLE DE ANIMACIÓN
+    // ==========================================
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const delta = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      if (!isStarted) return;
+
+      // Caja flotando
+      if (giftGroup) {
+        if (!isOpening) {
+          giftGroup.position.y = 0.2 + Math.sin(elapsed * 1.6) * 0.14;
+          giftGroup.rotation.y = Math.sin(elapsed * 0.7) * 0.12;
+        } else {
+          giftGroup.position.y = 0.2;
+          openGiftBox(delta);
+        }
+      }
+
+      // Llave: flota alrededor de su escondite actual, gira y brilla
+      if (keyGroup && !keyCaptured) {
+        keyGroup.position.y = keyBasePos.y + Math.sin(elapsed * 2.1) * 0.26;
+        keyGroup.position.x = keyBasePos.x + Math.sin(elapsed * 1.3) * 0.12;
+        keyGroup.rotation.y += 1.25 * delta;
+        keyGroup.rotation.z = Math.sin(elapsed * 1.7) * 0.18;
+
+        if (keyGlowSprite) {
+          const glowScale = 2.6 + Math.sin(elapsed * 3.2) * 0.45;
+          keyGlowSprite.scale.set(glowScale, glowScale, 1);
+        }
+      } else if (keyGroup && keyGroup.userData.flyOut) {
+        keyGroup.position.lerp(new THREE.Vector3(0, 1.0, 0), delta * 6);
+        keyGroup.rotation.y += 8 * delta;
+        keyGroup.scale.multiplyScalar(Math.max(0, 1 - delta * 3.2));
+        if (keyGroup.scale.x < 0.05) {
+          keyGroup.visible = false;
+        }
+      }
+
+      // Corazones 3D subiendo
+      for (const h of hearts3D) {
+        h.mesh.position.y += h.speed * delta;
+        h.mesh.position.x = h.baseX + Math.sin(elapsed * h.swayFreq + h.phase) * h.swayAmp;
+        h.mesh.rotation.y += h.rotSpeedY * delta;
+        h.mesh.rotation.z += h.rotSpeedZ * delta;
+
+        if (h.mesh.position.y > MAX_Y) {
+          h.mesh.position.y = MIN_Y;
+        }
+
+        const y = h.mesh.position.y;
+        const fadeIn = THREE.MathUtils.clamp((y - MIN_Y) / 2.6, 0, 1);
+        const fadeOut = THREE.MathUtils.clamp((MAX_Y - y) / 3.2, 0, 1);
+        h.material.opacity = fadeIn * fadeOut * 0.92;
+      }
+
+      // Destellos dorados
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const sp = sparkles[i];
+        sp.vy -= 2.2 * delta;
+        sp.mesh.position.x += sp.vx * delta;
+        sp.mesh.position.y += sp.vy * delta;
+        sp.mesh.position.z += sp.vz * delta;
+        sp.material.opacity = Math.max(0, sp.material.opacity - delta * 1.4);
+
+        if (sp.material.opacity <= 0.01) {
+          scene.remove(sp.mesh);
+          sp.material.dispose();
+          sparkles.splice(i, 1);
+        }
+      }
+
+      // Corazones del estallido de la caja
+      for (let i = burstHearts.length - 1; i >= 0; i--) {
+        const b = burstHearts[i];
+        b.vy -= 3.2 * delta;
+        b.mesh.position.x += b.vx * delta;
+        b.mesh.position.y += b.vy * delta;
+        b.mesh.position.z += b.vz * delta;
+        b.mesh.rotation.x += b.rotX * delta;
+        b.mesh.rotation.y += b.rotY * delta;
+        b.material.opacity = Math.max(0, b.material.opacity - delta * 0.45);
+
+        if (b.material.opacity <= 0.01) {
+          scene.remove(b.mesh);
+          b.material.dispose();
+          burstHearts.splice(i, 1);
+        }
+      }
+
+      // Fondo de corazones
+      for (const item of bgSprites) {
+        const s = item.sprite;
+        s.position.y += item.speedY * delta;
+
+        if (s.position.y > item.maxY) {
+          s.position.y = item.minY;
+        }
+
+        const topBottomFade =
+          THREE.MathUtils.clamp((s.position.y - item.minY) / 3.5, 0, 1) *
+          THREE.MathUtils.clamp((item.maxY - s.position.y) / 3.5, 0, 1);
+
+        const twinkle = 0.55 + 0.45 * Math.sin(elapsed * item.twinkleSpeed + item.phase);
+        s.material.opacity = item.baseOpacity * topBottomFade * twinkle;
+      }
+
+      if (controls.enabled) {
+        controls.update();
+      } else if (isOpening) {
+        camera.position.lerp(new THREE.Vector3(0, 1.9, 7.4), delta * 2.2);
+        camera.lookAt(0, 0.85, 0);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    startBtn.addEventListener('click', () => {
+      isStarted = true;
+
+      bgMusic.volume = 0.65;
+      bgMusic.play().catch(() => {});
+
+      startScreen.classList.add('hidden');
+      canvasContainer.classList.add('visible');
+      hint.classList.add('visible');
+      progressHearts.classList.add('visible');
+    });
+
+    init();
+    animate();
+  </script>
+</body>
+</html>
